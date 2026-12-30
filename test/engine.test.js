@@ -62,6 +62,7 @@ const NEW = [
   ["The toilet won't stop running", 'toilet', 'landlord', 'week'],
   ["The kitchen tap won't stop dripping", 'tap', 'landlord', 'week'],
   ['הגלאי עשן מצפצף כל דקה', 'detector', 'landlord', 'today'],
+  ['The hose behind the washing machine popped off and the kitchen floor is under water', 'flood', 'landlord', 'now'],
   ['The oven is on fire', 'fire', 'depends', 'now'],
   ['My upstairs neighbor flooded us again', 'ceiling', 'upstairs', 'now'],
   ['התריס בסלון נפל לרחוב', 'falling', 'depends', 'now'],
