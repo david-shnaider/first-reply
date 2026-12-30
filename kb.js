@@ -38,7 +38,7 @@ export const ISSUES = [
     root: 'Do not accept a quick fix. Ask for a full pressure test of the line.' },
 
   { id: 'electric_danger', name: ['Electrical danger (sparks, burning smell or shock)', 'סכנת חשמל (ניצוצות, ריח שרוף או התחשמלות)'], urgency: 'now', payer: L, pro: 'electrician', price: [350, 900],
-    re: [[/spark|burn(ing|t) (smell|plastic)|smell\w*[^.]{0,12}burn|electric(al)? shock|got (a )?shock|shocked me|zapped|smok(e|ing)(?!\s*(detector|alarm))|(exposed|bare|loose) (electric\w* )?(wires?|cables?)|wires? (are |is )?(sticking|hanging|coming) out|ניצוצ|ריח[^.]{0,8}שרוף|התחשמל|מכת חשמל|עשן|(חוט|חוטי|כבל|כבלי)( ה)?( חשמל)?[^.]{0,8}(חשופ|חשוף|יוצא|תלוי)/i, 10], [/(?=.*(socket|outlet|\bplug|switch|electrical panel|breaker|שקע|מתג|לוח החשמל|ארון החשמל))(?=.*(\bhot\b|\bwarm\b|burn|brown|black|buzz|melt|חם|שרוף|שחור|נמס|מזמזם))/is, 11]],
+    re: [[/spark|burn(ing|t) (smell|plastic)|smell\w*[^.]{0,12}burn|electric(al)? shock|got (a )?shock|shocked me|zapped|smok(e|ing)(?!\s*(detector|alarm))|(exposed|bare|loose) (electric\w* )?(wires?|cables?)|wires? (are |is )?(sticking|hanging|coming) out|ניצוצ|ריח[^.]{0,8}שרוף|התחשמל|מכת חשמל|עשן|(חוט|חוטי|כבל|כבלי)( ה)?( חשמל)?[^.]{0,8}(חשופ|חשוף|יוצא|תלוי)/i, 10], [/(?=.*(socket|outlet|\bplug|switch|electrical panel|breaker|שקע|מתג|לוח החשמל|ארון החשמל))(?=.*(\bhot\b|\bwarm\b|burn|brown|black|buzz|melt|חם|שרוף|שחור|נמס|מזמזם))/is, 11], [/(buzz|humming|crackl)[^.]{0,30}(in|from|inside|behind) the wall|(זמזום|מזמזם|פצפוצים)[^.]{0,20}קיר/i, 11]],
     first: 'Phone the tenant now and make sure the power to that spot is off. Then send an electrician today.',
     now: [['Do not touch the socket, switch or appliance', 'לא לגעת בשקע, במתג או במכשיר'],
       ['Turn off the main switch in the electrical panel, if it is safe to reach', 'להוריד את המפסק הראשי בלוח החשמל, אם אפשר להגיע אליו בבטחה'],
@@ -58,7 +58,7 @@ export const ISSUES = [
     root: 'A second burst usually means old pipes. Ask for the price of replacing the section.' },
 
   { id: 'ceiling', name: ['Water coming from the apartment above', 'מים מהדירה שמעל'], urgency: 'now', payer: 'upstairs', pro: 'plumber', price: [300, 600],
-    re: [[/(?=.*(water|leak|drip|wet|stain))(?=.*(ceiling|upstairs|from above|neighbou?rs? above|above us))/is, 8], [/(?=.*(מים|נזיל|דולף|מטפטף|רטוב|כתם))(?=.*(תקרה|מלמעלה|שכנים מעל|שכן מעל|קומה מעל))/s, 8]],
+    re: [[/(?=.*(water|leak|drip|wet|stain))(?=.*(ceiling|upstairs|from above|neighbou?rs? above|above us))/is, 8], [/(?=.*(מים|נזיל|דולף|מטפטף|רטוב|כתם))(?=.*(תקרה|מלמעלה|שכנים מעל|שכן מעל|קומה מעל))/s, 8], [/(upstairs|above)[^.]{0,30}flood|flood[^.]{0,30}(upstairs|from above)|(מלמעלה|למעלה|מעל)[^.]{0,20}(הציף|הציפו|הציפה|הצפה)/i, 12]],
     first: 'The water has to be stopped upstairs, not in your apartment. Reach the neighbour or the building committee now, before any plumber.',
     now: [['Knock on the door upstairs and ask them to close their main water tap', 'לדפוק אצל השכנים מלמעלה ולבקש שיסגרו את ברז המים הראשי שלהם'], KEEP_OFF, ['Put a bucket under the leak, move things away, and photograph the ceiling now for the insurance', 'לשים דלי, להזיז חפצים, ולצלם את התקרה עכשיו בשביל הביטוח']],
     ask: [['Did the neighbour answer, and did the water stop?', 'האם השכנים ענו, והאם המים נעצרו?'], ['Which room, and is it dripping or running?', 'באיזה חדר, וזה מטפטף או זורם?'], ['The neighbour\'s apartment number and phone, if you have it', 'מספר הדירה והטלפון של השכנים, אם יש']],
@@ -134,7 +134,7 @@ export const ISSUES = [
     root: 'Replace the whole mechanism instead of adjusting it again.' },
 
   { id: 'drain', name: ['Blocked drain', 'סתימה בניקוז'], urgency: 'week', payer: D, pro: 'plumber', price: [300, 550],
-    re: [[/drain|clog|\bblock(ed|age)|back(s|ed|ing) up|standing water|(sink|shower|bath)[^.]{0,25}(full|slow|won't empty)|סתימה|סתום|לא יורד|לא מתרוקן/i, 5], [/(?=.*(\bring\b|earring|jewel|necklace|toy|lens|טבעת|עגיל|צעצוע))(?=.*(sink|drain|כיור|ניקוז))/is, 10]],
+    re: [[/drain|clog|\bblock(ed|age)|back(s|ed|ing) up|standing water|(sink|shower|bath)[^.]{0,25}(full|slow|won't empty)|סתימה|סתום|לא יורד|לא מתרוקן/i, 5], [/(?=.*(\bring\b|earring|jewel|necklace|toy|lens|טבעת|עגיל|צעצוע))(?=.*(sink|drain|כיור|ניקוז))/is, 10], [/^(?!.*(toilet|אסלה|שירותים))(?=.*(clog|blocked|סתום|סתימה))(?=.*(smell|stink|ריח|מסריח))/is, 10]],
     first: 'Let the tenant try the ten-minute fix. If it does not help, book a plumber.',
     now: [['Take out the drain cover or the trap under the sink and remove hair or food, with gloves', 'להוציא את מכסה הניקוז או את הסיפון מתחת לכיור ולנקות שיער או שאריות, עם כפפות'], ['Try a plunger with hot water. No chemicals: they damage pipes and the plumber\'s hands', 'לנסות פומפה עם מים חמים. בלי חומרים כימיים, הם פוגעים בצנרת ובאינסטלטור']],
     ask: [['Which drain, and is it slow or completely blocked?', 'איזה ניקוז, והאם הוא איטי או סתום לגמרי?'], ['Are other drains slow too?', 'האם יש עוד ניקוזים איטיים?'], PHOTO],
@@ -338,7 +338,7 @@ export const ISSUES = [
     bring: ['Hinges, screws, wall plugs and wood glue', 'צירים, ברגים, דיבלים ודבק עץ'], why: 'Wear is the landlord\'s. Damage from use is the tenant\'s. Furniture the tenant brought is theirs.', root: 'Replace the part instead of tightening it again.' },
 
   { id: 'falling', name: ['Something loose that can fall', 'משהו רופף שעלול ליפול'], urgency: 'now', payer: D, pro: 'handyman', price: [300, 900],
-    re: [[/railing|banister|balustrade|(roof|wall|balcony|fence)[^.]{0,20}collaps|(concrete|plaster|ceiling|stones?|bricks?|cladding)[^.]{0,30}(fell|fall|loose|coming down|drop)|מעקה|(בטון|טיח|תקרה|אבנים|קיר|מרפסת)[^.]{0,20}(נפל|נופל|מתפורר|קרס)/i, 11]],
+    re: [[/railing|banister|balustrade|(roof|wall|balcony|fence)[^.]{0,20}collaps|(concrete|plaster|ceiling|stones?|bricks?|cladding)[^.]{0,30}(fell|fall|loose|coming down|drop)|מעקה|(בטון|טיח|תקרה|אבנים|קיר|מרפסת)[^.]{0,20}(נפל|נופל|מתפורר|קרס)/i, 11], [/(?=.*(shutter|\bac\b|air condition|compressor|window|antenna|panel|\bsign\b|תריס|מזגן|מדחס|חלון|אנטנה|שלט))(?=.*(street|sidewalk|pavement|courtyard|yard|parking|רחוב|מדרכה|חצר|חניה))(?=.*(\bfell\b|falling|about to fall|hanging|נפל|נופל|ליפול|תלוי))/is, 14]],
     first: 'Someone can get hurt, so nobody should stand near it. Phone the tenant, then find out if it is inside your apartment or part of the building.',
     now: [['Keep everyone away from it, above and below. Lock the balcony or the room if you can', 'להתרחק, גם מלמעלה וגם מלמטה. לנעול את המרפסת או את החדר אם אפשר'], ['Do not lean on it and do not try to fix it', 'לא להישען ולא לנסות לתקן'], ['If a large part can fall on people, call the city hotline, 106', 'אם חלק גדול עלול ליפול על אנשים, להתקשר למוקד העירוני 106']],
     ask: [['A photo from a safe distance', 'תמונה ממרחק בטוח'], ['Is it inside the apartment, on your balcony or on the outside of the building?', 'זה בתוך הדירה, במרפסת או על קיר חיצוני של הבניין?'], ['Did it start suddenly, or after work at a neighbour\'s?', 'זה התחיל פתאום, או אחרי שיפוץ אצל שכנים?']],

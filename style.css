@@ -27,6 +27,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top { position: sticky; top: 12px; z-index: 5; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 8px 4px 20px; border-radius: 999px; }
 .brand { font-size: 18px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.01em; padding: 10px 0; }
 .toplink { color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500; padding: 10px 14px; border-radius: 999px; }
+.top.glass { background: rgb(255 253 248 / .84); }
 .toplink:hover { background: rgb(15 49 41 / .08); }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: clamp(28px, 6vw, 40px); }
@@ -72,13 +73,13 @@ button:active, .primary:active { transform: scale(.97); }
 .where { height: 236px; overflow: hidden; border-radius: var(--r) var(--r) 0 0; background: linear-gradient(#cfe0dc, #fbe3bd); }
 .where svg { position: absolute; width: 560px; left: 50%; top: 0; transform: translate(-50%, calc(108px + var(--mid))); transition: transform .7s cubic-bezier(.2, .9, .25, 1); }
 .where .dim { opacity: .14; }
-.where .zone.on { fill-opacity: .3; stroke: var(--tone); }
+.where .zone.on { fill-opacity: .14; stroke: var(--tone); }
 .where .pin { left: 50%; top: 16px; transform: translateX(-50%); }
 .verdict { position: relative; margin: -40px clamp(0px, 2vw, 14px) 0; border-radius: var(--r); padding: var(--pad); background: rgb(var(--tone-bg) / .88); }
 .read { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 select { background: transparent; border: 0; border-bottom: 1.5px solid currentColor; font-weight: 600; padding: 4px 2px; max-width: 100%; min-height: 36px; border-radius: 0; text-overflow: ellipsis; }
 .alts { margin: 6px 0 0; font-size: 15px; }
-.alts button { text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; font-weight: 500; min-height: 32px; }
+.alts button { text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; font-weight: 500; min-height: 32px; text-align: start; }
 h2 { font-size: clamp(36px, 7vw, 50px); line-height: 1.02; letter-spacing: -.035em; margin: 14px 0 10px; color: var(--tone); font-weight: 700; }
 h2:focus { outline: 0; }
 .lead { font-size: 19px; line-height: 1.42; margin: 0 0 20px; }
@@ -130,13 +131,13 @@ footer a { color: inherit; }
   #result { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
   .case { position: sticky; top: 80px; }
 }
-@media (max-width: 560px) { .where { height: 200px; } .where svg { transform: translate(-50%, calc(96px + var(--mid))); } .primary, .second { flex: 1 1 auto; justify-content: center; } }
+@media (max-width: 560px) { .top { position: static; } #result { scroll-margin-top: 12px; } .where { height: 200px; } .where svg { transform: translate(-50%, calc(96px + var(--mid))); } .primary, .second { flex: 1 1 auto; justify-content: center; } }
 @media (prefers-reduced-motion: no-preference) {
   .planned #result > * { animation: rise .5s cubic-bezier(.2, 1.1, .3, 1) both; }
   .planned #result > :nth-child(2) { animation-delay: .07s; }
   .where .zone.on { animation: glow 1.8s ease-in-out 3; }
   @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
-  @keyframes glow { 50% { fill-opacity: .58; } }
+  @keyframes glow { 50% { fill-opacity: .4; } }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } .verdict { background: rgb(var(--tone-bg)); } }

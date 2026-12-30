@@ -52,6 +52,9 @@ export function decide(text, { reply = '', issueId = null, custom = null, repeat
   if (vulnerable && urgency !== 'today') urgency = LEVELS[LEVELS.indexOf(urgency) + 1];
   if (s.flooding && ['leak', 'boiler_leak', 'washer', 'rain'].includes(issue.id)) urgency = 'now';
   if (issue.id === 'window' && s.ground) urgency = 'now';
+  if (issue.id === 'fixture' && urgency === 'week' && /\b(fell down|falling|leaning|shattered|about to fall|exploded)\b|(shower door|shower screen|glass|mirror)[^.]{0,30}(fell|off|broke)|נופל|התנפצ|התפוצצ|ליפול|(מקלחון|זכוכית|מראה|ארון)[^.]{0,20}(נפל|נשבר)/i.test(all)) {
+    urgency = 'today'; first = 'Ask first if anyone is hurt. What is left can still fall, so nobody should use it or stand near it. Then send someone to secure it today.';
+  }
   const notes = [];
   if (s.building && !['gas', 'electric_danger', 'flood', 'below', 'ceiling', 'falling', 'key'].includes(issue.id)) {
     payer = 'committee'; pro = 'committee';
