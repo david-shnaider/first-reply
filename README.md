@@ -46,3 +46,7 @@ The tests cover the 15 incidents of the log and other cases. To see how it does 
 - It helps from the moment the landlord opens it. For the hours when nobody answers there is a message to send the tenant in advance.
 
 Built with Claude Code.
+
+© 2026 David Daniel Shnaider. All rights reserved. Provided solely for recruitment evaluation. Commercial use, reproduction or redistribution requires prior written permission.
+
+The Rubik font in `fonts/` is not mine and keeps its own license, see `fonts/LICENSE`.
