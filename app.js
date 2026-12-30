@@ -1,9 +1,10 @@
 import { ISSUES, UNKNOWN, PRO } from './kb.js';
+import { building, light, place, placeName } from './scene.js';
 import { decide, tenantMessage, proMessage, alsoMessage, checkQuote, quoteReply, isHebrew, money } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const URGENCY = { now: 'Act now', today: 'Handle it today', week: 'This week is fine', later: 'No rush' };
-const PAYER = { landlord: 'You', tenant: 'The tenant', committee: 'The building', upstairs: 'Usually the owner upstairs', depends: 'Depends on the cause', 'tenant-likely': 'Probably the tenant' };
+const PAYER = { landlord: 'You', tenant: 'The tenant', committee: 'The building', upstairs: 'Usually the owner upstairs', depends: 'Depends on the cause', 'tenant-likely': 'Probably the tenant', none: 'Nobody, it is not a repair' };
 
 const state = { text: '', reply: '', issueId: null, repeat: null, offHours: null, he: false, book: null, cap: null, standHe: false };
 
@@ -34,19 +35,26 @@ function render() {
   const plan = decide(state.text, state);
   const { issue, urgency, payer, pro, price } = plan;
 
+  const idle = payer === 'tenant' || payer === 'none';
   $('pick').value = issue.id;
+  const zone = place(plan, `${state.text} ${state.reply}`);
+  light($('where'), zone);
+  $('pin').textContent = placeName(zone);
+  const alts = plan.alternatives;
+  $('alts').hidden = !alts.length;
+  $('alts').replaceChildren('It may also be: ', ...alts.map((a) => Object.assign(document.createElement('button'), { type: 'button', textContent: a.name[0], onclick: () => pick(a.id) })));
   $('verdict').dataset.u = urgency;
   $('urgency').textContent = URGENCY[urgency];
   $('first').textContent = plan.first;
   $('payer').textContent = PAYER[payer];
-  $('pro').textContent = payer === 'tenant' ? 'Nobody' : (pro !== 'committee' && issue.proName ? issue.proName[0] : PRO[pro][0]);
-  $('price').textContent = price && payer !== 'tenant' ? `${money(price[0])}–${Number(price[1]).toLocaleString('en-US')}` : payer === 'tenant' || pro === 'committee' ? '₪0 for you' : 'Ask before the visit';
+  $('pro').textContent = idle || !pro ? 'Nobody' : (pro !== 'committee' && issue.proName ? issue.proName[0] : PRO[pro][0]);
+  $('price').textContent = price && !idle ? `${money(price[0])}–${Number(price[1]).toLocaleString('en-US')}` : idle || pro === 'committee' ? '₪0 for you' : 'Ask before the visit';
   $('why').textContent = plan.why;
   $('notes').replaceChildren(...plan.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   $('repeat').checked = plan.repeat;
   $('off').checked = plan.offHours;
 
-  const canBook = Boolean(price) && payer !== 'tenant' && pro !== 'committee' && !state.reply.trim();
+  const canBook = Boolean(price) && !idle && pro !== 'committee' && !state.reply.trim();
   const book = state.book ?? (urgency === 'now' && payer === 'landlord');
   const cap = state.cap ?? price?.[1] ?? null;
   $('allow').hidden = !canBook;
@@ -79,11 +87,15 @@ function start(text) {
   $('reply').value = ''; $('quote').value = '';
   $('err').hidden = Boolean(state.text);
   if (!state.text) { $('msg').focus(); return; }
-  $('result').hidden = false; $('examples').hidden = true;
+  $('result').hidden = false; document.body.classList.add('planned');
   render();
   $('urgency').focus({ preventScroll: true });
   $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
+
+$('scene').insertAdjacentHTML('afterbegin', building('a'));
+$('where').insertAdjacentHTML('afterbegin', building('b'));
+light($('scene'), 'home');
 
 $('pick').append(...[...ISSUES].sort((a, b) => a.name[0].localeCompare(b.name[0])).concat({ ...UNKNOWN, name: ['Something else'] })
   .map((i) => new Option(i.name[0], i.id)));
@@ -92,7 +104,8 @@ $('form').addEventListener('submit', (e) => { e.preventDefault(); start($('msg')
 $('form').noValidate = true;
 $('msg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); start($('msg').value); } });
 $('examples').addEventListener('click', (e) => { if (e.target.matches('button')) { $('msg').value = e.target.textContent; start(e.target.textContent); } });
-$('pick').addEventListener('change', (e) => { Object.assign(state, { issueId: e.target.value, book: null, cap: null }); render(); });
+function pick(id) { Object.assign(state, { issueId: id, book: null, cap: null }); render(); }
+$('pick').addEventListener('change', (e) => pick(e.target.value));
 $('repeat').addEventListener('change', (e) => { state.repeat = e.target.checked; render(); });
 $('off').addEventListener('change', (e) => { state.offHours = e.target.checked; state.cap = null; render(); });
 $('book').addEventListener('change', (e) => { state.book = e.target.checked; render(); });
@@ -100,7 +113,7 @@ $('cap').addEventListener('input', (e) => { state.cap = Math.max(0, Number(e.tar
 $('reply').addEventListener('input', (e) => { state.reply = e.target.value; render(); });
 $('quote').addEventListener('input', render);
 document.querySelector('.langbar').addEventListener('click', (e) => { if (e.target.dataset.lang) { state.he = e.target.dataset.lang === 'he'; render(); } });
-$('again').addEventListener('click', () => { $('result').hidden = true; $('examples').hidden = false; $('msg').value = ''; scrollTo(0, 0); $('msg').focus(); });
+$('again').addEventListener('click', () => { $('result').hidden = true; document.body.classList.remove('planned'); $('msg').value = ''; scrollTo(0, 0); $('msg').focus(); });
 
 // ---- the message to send once, before anything breaks ----
 const STANDING = (cap) => [
@@ -129,5 +142,6 @@ function renderStanding() {
   document.querySelectorAll('.before [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.lang === 'he') === state.standHe)));
 }
 $('before').addEventListener('toggle', renderStanding);
+document.querySelector('.toplink').addEventListener('click', () => { $('before').open = true; });
 $('standCap').addEventListener('input', renderStanding);
 $('before').addEventListener('click', (e) => { if (e.target.dataset?.lang) { state.standHe = e.target.dataset.lang === 'he'; renderStanding(); } });
