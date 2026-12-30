@@ -3,6 +3,7 @@
 // The other prices are estimates based on the incident log.
 
 export const PRO = {
+  fire: ['fire service, 102', 'כבאות, 102'],
   plumber: ['plumber', 'אינסטלטור'],
   electrician: ['licensed electrician', 'חשמלאי מוסמך'],
   locksmith: ['locksmith', 'מנעולן'],
@@ -20,8 +21,8 @@ export const PRO = {
 const PHOTO = ['A photo or short video of the problem', 'תמונה או סרטון קצר של התקלה'];
 const SINCE = ['Since when it has been like this', 'ממתי זה ככה'];
 const MODEL = ['A photo of the sticker with the brand and model number', 'תמונה של המדבקה עם שם היצרן ומספר הדגם'];
-const WATER_OFF = ['Close the main water tap of the apartment (near the water meter, or in a service cupboard)', 'לסגור את ברז המים הראשי של הדירה (ליד מונה המים או בארון שירות)'];
-const KEEP_OFF = ['Keep away from wet sockets and lamps. If water is near electricity, turn off the main switch only if you can reach it with dry hands', 'להתרחק משקעים ומנורות רטובים. אם יש מים ליד חשמל, להוריד את המפסק הראשי רק אם אפשר להגיע אליו בידיים יבשות'];
+export const WATER_OFF = ['Close the main water tap of the apartment (near the water meter, or in a service cupboard)', 'לסגור את ברז המים הראשי של הדירה (ליד מונה המים או בארון שירות)'];
+export const KEEP_OFF = ['Keep away from wet sockets and lamps. If water is near electricity, turn off the main switch only if you can reach it with dry hands', 'להתרחק משקעים ומנורות רטובים. אם יש מים ליד חשמל, להוריד את המפסק הראשי רק אם אפשר להגיע אליו בידיים יבשות'];
 
 const L = 'landlord', T = 'tenant', C = 'committee', D = 'depends';
 
@@ -36,6 +37,13 @@ export const ISSUES = [
     bring: ['A leak test, and written confirmation that the gas is safe to use again', 'בדיקת דליפה, ואישור בכתב שבטוח להשתמש שוב בגז'],
     why: 'Fixed gas pipes and valves are the landlord\'s. If the leak is in shared pipes, the building or the gas company handles it.',
     root: 'Do not accept a quick fix. Ask for a full pressure test of the line.' },
+
+  { id: 'fire', name: ['Fire', 'שריפה'], urgency: 'now', payer: D, pro: 'fire', price: null,
+    re: [[/on fire|(caught|catch(es|ing)?) fire|\b(is|was|there's|a) (a |small )?fire\b(?! (alarm|door|extinguisher|escape|station))|\bflames\b|שריפה|להבות|עולה באש|נדלקה אש|יש אש/i, 14]],
+    first: 'Phone the tenant now, do not text. Everyone leaves first, then they call the fire service, 102. Repairs come later.',
+    now: [['Leave the apartment with everyone, and close the door behind you', 'לצאת מהדירה עם כולם, ולסגור את הדלת'], ['Call the fire service, 102, from outside', 'להתקשר לכבאות, 102, מבחוץ'], ['Do not use the elevator, and do not go back in for things', 'לא להשתמש במעלית ולא לחזור לקחת חפצים']],
+    ask: [['Tell me when everyone is outside, and if anyone is hurt', 'לעדכן אותי כשכולם בחוץ, ואם מישהו נפגע']],
+    why: 'Who pays depends on the cause. Photograph everything afterwards and call your insurer before any repair.', root: 'Have an electrician check the apartment before anyone uses it again.' },
 
   { id: 'electric_danger', name: ['Electrical danger (sparks, burning smell or shock)', 'סכנת חשמל (ניצוצות, ריח שרוף או התחשמלות)'], urgency: 'now', payer: L, pro: 'electrician', price: [350, 900],
     re: [[/spark|burn(ing|t) (smell|plastic)|smell\w*[^.]{0,12}burn|electric(al)? shock|got (a )?shock|shocked me|zapped|smok(e|ing)(?!\s*(detector|alarm))|(exposed|bare|loose) (electric\w* )?(wires?|cables?)|wires? (are |is )?(sticking|hanging|coming) out|ניצוצ|ריח[^.]{0,8}שרוף|התחשמל|מכת חשמל|עשן|(חוט|חוטי|כבל|כבלי)( ה)?( חשמל)?[^.]{0,8}(חשופ|חשוף|יוצא|תלוי)/i, 10], [/(?=.*(socket|outlet|\bplug|switch|electrical panel|breaker|שקע|מתג|לוח החשמל|ארון החשמל))(?=.*(\bhot\b|\bwarm\b|burn|brown|black|buzz|melt|חם|שרוף|שחור|נמס|מזמזם))/is, 11], [/(buzz|humming|crackl)[^.]{0,30}(in|from|inside|behind) the wall|(זמזום|מזמזם|פצפוצים)[^.]{0,20}קיר/i, 11]],

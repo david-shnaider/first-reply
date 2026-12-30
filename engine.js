@@ -1,4 +1,4 @@
-import { ISSUES, UNKNOWN, PRO } from './kb.js';
+import { ISSUES, UNKNOWN, PRO, WATER_OFF, KEEP_OFF } from './kb.js';
 
 const LEVELS = ['later', 'week', 'today', 'now'];
 
@@ -7,6 +7,7 @@ const SIGNALS = {
   repeat: /\bagain\b|(second|third|fourth|2nd|3rd|4th) time|came back|keeps coming back|every (week|month)|\bשוב\b|(^|\s)שוב(\s|$|[.,!])|פעם (שנייה|שלישית|רביעית)|חזר(ה)? שוב|(^|\s)ו?זה חזר|like last (month|week|time|year|winter)/i,
   offHours: /saturday|shabb?at|weekend|holiday|\b(2[0-3]|0?[0-6]):[0-5]\d\b|בשבת|סוף שבוע|(^|\s)חג(\s|$)/i,
   building: /(whole|entire) building|all (the )?(apartments|flats|neighbou?rs)|neighbou?rs?[^.]{0,60}\b(also|too|same|none|neither|as well)\b|כל הבניין|גם (ל|אצל )(ה)?שכנים/i,
+  heBroke: /\b(he|she|the tenant|tenant)\b[^.]{0,25}\b(broke|cracked|smashed|damaged|drilled|knocked|dropped)\b/i,
   fault: /\b(i|we|my (son|daughter|kids?|child|children|dog|cat|friend|husband|wife|guests?|roommate))\b[^.]{0,40}\b(broke|cracked|dropped|smashed|damaged|knocked|spilled|flushed|threw|hit|kicked|drilled|scratched|tore|ripped|burned)\b|by (accident|mistake)|שברתי|שברנו|הפלתי|(הבן|הבת|הילד|הילדה|הכלב|החתול|חבר)( שלי| שלנו)? (שבר|הפיל|זרק|פגע|שרט|קרע)|קדחתי|בטעות/i,
   flooding: /flood|everywhere|pouring|gush|spray|won't stop|can't stop|bucket[^.]{0,20}full|מוצף|מוצפ|הצפה|מלא מים|לא נעצר|זורם/i,
   neighboursOk: /(other (apartments|flats)[^.]{0,12}(fine|ok|work))|neighbou?rs? ([a-z]+ ){0,3}(have|has) (water|power|electricity|light|it\b)|neighbou?rs?'? [^.]{0,20}(is|are|works?) (fine|ok|normal)|(לשכנים|אצל השכנים|לשכן|לשכנה) יש/i,
@@ -17,14 +18,44 @@ const SIGNALS = {
 
 export const isHebrew = (t) => (t.match(/[א-ת]/g) || []).length > (t.match(/[a-z]/gi) || []).length;
 
-export function classify(text) {
+// Phones type curly apostrophes, and people leave them out.
+const plain = (t) => t.replace(/[’‘`´]/g, "'").replace(/\b(won|can|don|doesn|didn|isn|couldn)t\b/gi, "$1't");
+
+// ---- danger: checked before the kind of repair, in the first message and in every answer ----
+const HAZARD = '(gas|smok\\w*|spark\\w*|burn\\w*|fire|flames?|flood\\w*|shocks?)';
+const DENIED = new RegExp(`\\b(no|not|isn't|aren't|wasn't|without|(can't|cannot|don't|doesn't|didn't) (smell|see|feel))( (any|a|the|more|longer|smell|signs?|of|or))*\\s+${HAZARD}( smell)?((,| or| and no|, no)\\s+${HAZARD})*|(אין|בלי|לא)( (שום|יותר|ריח|של|מריח|מריחים|רואה|רואים))*\\s+(גז|עשן|ניצוצות|שרוף|אש|הצפה)`, 'gi');
+const WATER_LOOSE = /\bflood(?!light)|overflow|gushing|pouring (out|in|down|from|onto|through|all|everywhere)|water[^.]{0,20}(pour|gush|spray|shoot|rising)|spraying (everywhere|water|all)|(pipe|hose|heater|boiler|tank)[^.]{0,15}(burst|explod)|burst (water )?(pipe|hose)|water (is |was |went )*(everywhere|all over)|מוצף|מוצפ|הצפה|מציף|מציפ|הוצפ|צינור[^.]{0,20}(התפוצץ|פוצץ)|פיצוץ[^.]{0,10}צינור|מים[^.]{0,20}(בכל |משפריצ|פורצ|מתפרצ)/i;
+const WATER_NOT_STOPPING = /water[^.]{0,30}(won't|will not|doesn't|does not|can't|cannot|not|never) (be )?(stop|clos|shut|turn)|(can't|cannot|couldn't|unable to|don't know how to) (stop|close|shut|turn)[^.]{0,25}(water|tap|faucet|valve)|מים[^.]{0,20}לא (נעצר|נפסק|מפסיק|נסגר)|לא (מצליח|מצליחה|מצליחים|יכול|יכולה|יודע|יודעת)[^.]{0,8} (לסגור|לעצור)[^.]{0,12}(מים|ברז)/i;
+const TRAPPED = /(stuck|trapped)[^.]{0,20}(in|inside) (the |our )?(elevator|lift)|(תקוע|תקועה|נתקע|נתקעה)[^.]{0,12}(במעלית|בתוך המעלית)/i;
+const TOILET = /toilet|cistern|ניאגרה|אסלה|שירותים/i;
+const TOILET_OFF = ['Close the small tap behind the toilet, and do not flush', 'לסגור את הברז הקטן מאחורי האסלה, ולא להוריד מים'];
+const OWN_STEPS = ['ceiling', 'below', 'rain', 'boiler_leak', 'toilet_block']; // running water with better steps than "burst pipe"
+const NO_POWER = /(no (electricity|power)|(electricity|power) (is|went) (out|off))[^.]{0,30}(apartment|house|home|rooms?|kitchen|everywhere|at all)|(apartment|house|half|everything)[^.]{0,30}no (electricity|power)|אין (לי |לנו )?חשמל[^.]{0,20}(בבית|בדירה|בחצי|בכל)/i;
+const byId = (id) => ISSUES.find((i) => i.id === id);
+
+/** The danger the words describe, if any: { issue, water }. A denied danger ("no smell of gas") does not count. */
+export function emergency(text) {
+  const t = plain(text).replace(/(smoke|fire) (detector|alarm)s?|גלאי ה?עשן/gi, ' ').replace(DENIED, ' ');
+  const hit = (id) => byId(id).re.some(([re, w]) => w >= 10 && re.test(t));
+  for (const id of ['gas', 'fire', 'electric_danger']) if (hit(id)) return { issue: byId(id) };
+  if (TRAPPED.test(t)) return { issue: byId('common') };
+  // A dripping tap or a running cistern also "won't stop", but nothing is flooding.
+  const water = WATER_LOOSE.test(t) || (WATER_NOT_STOPPING.test(t) && !/drip|מטפטף/i.test(t) && !TOILET.test(t));
+  if (water) return { issue: classify(t).find((r) => r.score >= 8 && OWN_STEPS.includes(r.issue.id))?.issue || byId('flood'), water };
+  if (hit('falling')) return { issue: byId('falling') };
+  return null;
+}
+
+export function classify(raw) {
+  const text = plain(raw);
   return ISSUES
     .map((issue) => ({ issue, score: issue.re.reduce((s, [re, w]) => s + (re.test(text) ? w : 0), 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || LEVELS.indexOf(b.issue.urgency) - LEVELS.indexOf(a.issue.urgency));
 }
 
-export function signals(text) {
+export function signals(raw) {
+  const text = plain(raw);
   return Object.fromEntries(Object.entries(SIGNALS).map(([k, re]) => [k, re.test(text)]));
 }
 
@@ -33,24 +64,35 @@ export const usualPrice = (price, offHours) => price && (offHours ? [round50(pri
 export const money = (n) => '₪' + Number(n).toLocaleString('en-US');
 
 /** Decide: what broke, how urgent it is, who pays, who to send, what is a normal price. */
-export function decide(text, { reply = '', issueId = null, custom = null, repeat = null, offHours = null } = {}) {
+export function decide(text, { reply = '', issueId = null, seenReply = '', repeat = null, offHours = null } = {}) {
   const all = `${text}\n${reply}`;
   const ranked = classify(text);
-  let issue = custom || ISSUES.find((i) => i.id === issueId) || ranked[0]?.issue;
+  let issue = byId(issueId) || (issueId ? UNKNOWN : ranked[0]?.issue);
   // The tenant's answer may name what the first message did not ("There's a leak" -> "from the boiler").
-  if (!issueId && !custom && reply) {
+  if (!issueId && reply) {
     const better = classify(all)[0]?.issue;
     if (!issue || issue.id === 'leak') issue = better || issue;
   }
   issue = issue || UNKNOWN;
+  // Danger wins over the kind of repair. A choice made by hand stands until the tenant writes about a new danger.
+  const danger = emergency(all);
+  const seen = issueId && emergency(`${text}\n${seenReply}`);
+  const useDanger = danger && (!issueId || danger.issue.id !== seen?.issue.id);
+  if (useDanger) issue = danger.issue;
+  else if (reply && !issueId && issue.urgency !== 'now' && NO_POWER.test(plain(reply))) issue = byId('power');
   const s = signals(all);
   const isRepeat = repeat ?? s.repeat;
   const isOff = offHours ?? s.offHours;
 
-  let { urgency, payer, pro, first, why } = issue;
+  let { urgency, payer, pro, first, why, now = [] } = issue;
   const vulnerable = s.fragile && urgency !== 'now';
   if (vulnerable && urgency !== 'today') urgency = LEVELS[LEVELS.indexOf(urgency) + 1];
-  if (s.flooding && ['leak', 'boiler_leak', 'washer', 'rain'].includes(issue.id)) urgency = 'now';
+  if (s.flooding && ['leak', 'boiler_leak', 'rain'].includes(issue.id)) urgency = 'now';
+  if (useDanger) urgency = 'now';
+  if (useDanger && danger.water && ['flood', 'boiler_leak', 'toilet_block'].includes(issue.id)) {
+    first = byId('flood').first;
+    now = [...new Set([...(TOILET.test(all) ? [TOILET_OFF] : []), ...(issue.id === 'boiler_leak' ? now : []), WATER_OFF, KEEP_OFF, ...(issue.id === 'flood' ? now : [])])];
+  }
   if (issue.id === 'window' && s.ground) urgency = 'now';
   if (issue.id === 'fixture' && urgency === 'week' && /\b(fell down|falling|leaning|shattered|about to fall|exploded)\b|(shower door|shower screen|glass|mirror)[^.]{0,30}(fell|off|broke)|נופל|התנפצ|התפוצצ|ליפול|(מקלחון|זכוכית|מראה|ארון)[^.]{0,20}(נפל|נשבר)/i.test(all)) {
     urgency = 'today'; first = 'Ask first if anyone is hurt. What is left can still fall, so nobody should use it or stand near it. Then send someone to secure it today.';
@@ -72,13 +114,14 @@ export function decide(text, { reply = '', issueId = null, custom = null, repeat
     urgency = 'now';
     first = 'The tenant is outside right now. A spare key from you or a neighbour is the fastest and cheapest fix. If there is none, send the message: the locksmith is the tenant\'s cost.';
   }
-  if (issue.id === 'common' && /(stuck|trapped)[^.]{0,20}(in|inside) (the |our )?(elevator|lift)|(תקוע|תקועה|נתקע|נתקעה)[^.]{0,12}(במעלית|בתוך המעלית)/i.test(all)) {
+  if (issue.id === 'common' && TRAPPED.test(all)) {
     urgency = 'now'; first = 'Someone is trapped. Call fire and rescue, 102, now. Then call the building committee for the elevator company.';
   }
-  if (s.fault && !['committee', 'tenant', 'none'].includes(payer)) {
+  if ((s.fault || (s.heBroke && !/plumber|technician|electrician|contractor|worker|neighbou?r/i.test(all))) && !['committee', 'tenant', 'none'].includes(payer)) {
     payer = 'tenant-likely';
     why = 'The message suggests the tenant or a guest caused it. Then the cost is usually theirs. Ask how it happened before you agree to pay.';
   }
+  if (danger && !useDanger && issue.id !== danger.issue.id) notes.push(`The words also describe danger: ${danger.issue.name[0].toLowerCase()}. If that is still true, deal with it first.`);
   if (vulnerable) notes.push('The message mentions someone who may be at risk (a baby, an older or a sick person). Do this one first today.');
   if (isRepeat) notes.push('It happened before. ' + issue.root);
   if (isOff && urgency !== 'now' && pro !== 'committee' && !['tenant', 'none'].includes(payer)) notes.push('If the tenant can manage until a weekday, wait: night and Shabbat visits cost about 1.5 to 2 times more.');
@@ -87,8 +130,11 @@ export function decide(text, { reply = '', issueId = null, custom = null, repeat
   // Don't ask the tenant what the message already says.
   const told = [[/neighbour/i, s.neighboursOk || s.building], [/^Since when/, /since|yesterday|last (night|week|month)|\bfor (a|the|two|three|\d)|מאתמול|מהבוקר|כבר /i.test(all)]];
   const fresh = (items = []) => items.filter(([en]) => !told.some(([re, known]) => known && re.test(en)));
-  return { issue, now: fresh(issue.now), ask: fresh(issue.ask), urgency, payer, pro, first, why, notes, price, repeat: isRepeat, offHours: isOff,
-    known: issue.id !== 'unknown', alternatives: ranked.filter((r) => r.score >= 5 && r.issue.id !== issue.id).map((r) => r.issue).slice(0, 2) };
+  // What the tenant was told before this answer. If the plan moved, "keep to the steps I sent" would be wrong.
+  const before = reply.trim() ? decide(text, { issueId: seenReply.trim() ? null : issueId, repeat, offHours }) : null;
+  const moved = before && (issue.id !== before.issue.id || LEVELS.indexOf(urgency) > LEVELS.indexOf(before.urgency));
+  return { issue, now: fresh(now), ask: fresh(issue.ask), change: moved ? (urgency === 'now' ? 'danger' : 'new') : null, before, urgency, payer, pro, first, why, notes, price, repeat: isRepeat, offHours: isOff,
+    known: issue.id !== 'unknown', alternatives: classify(all).filter((r) => r.score >= 5 && r.issue.id !== issue.id).map((r) => r.issue).slice(0, 2) };
 }
 
 const T = {
@@ -101,9 +147,24 @@ const T = {
   how: ['How it happened', 'איך זה קרה'],
   before: ['When it happened before, and who fixed it', 'מתי זה קרה בעבר, ומי תיקן'],
   thanks: ['Thanks, that helps.', 'תודה, זה עוזר.'],
+  changed: ['Thanks for telling me. This is urgent, and it changes what to do.', 'תודה שעדכנת. זה דחוף, וההנחיות משתנות.'],
+  instead: ['Stop the earlier steps. Please do this now:', 'להפסיק את הצעדים הקודמים. מה לעשות עכשיו:'],
+  tell: ['Then tell me right away:', 'ואז לעדכן אותי מיד:'],
+  also: ['Please also send me:', 'אשמח לקבל גם:'],
 };
 
 const list = (items, i, mark) => items.map((x, n) => `${mark || `${n + 1}.`} ${x[i]}`).join('\n');
+
+/** Permission to spend. Zero means zero: nobody is booked without the landlord's OK. */
+function booking({ urgency, pro }, proName, cap, i) {
+  if (cap == null || pro === 'committee') return null;
+  if (!(cap > 0)) return ['Please don\'t book or pay anyone without my OK, even if I don\'t answer right away. Call me again.', 'נא לא להזמין ולא לשלם לאף אחד בלי אישור שלי, גם אם אין ממני תשובה מיד. להתקשר אליי שוב.'][i];
+  const wait = urgency === 'now' ? ['30 minutes', '30 דקות'] : ['3 hours', '3 שעות'];
+  return [
+    `If I don't answer within ${wait[0]}, you can book a ${proName[0]} yourself, up to ${money(cap)}. Send me the price before the work starts, and keep the receipt.`,
+    `אם אין ממני תשובה תוך ${wait[1]}, אפשר להזמין ${proName[1]} באופן עצמאי, עד ${money(cap)}. נא לשלוח לי את המחיר לפני תחילת העבודה, ולשמור קבלה.`,
+  ][i];
+}
 
 /** The message to the tenant: safety steps, every question at once, and a spending limit if the landlord can't answer. */
 export function tenantMessage(plan, { he = false, reply = '', letBook = false, cap = null } = {}) {
@@ -116,6 +177,19 @@ export function tenantMessage(plan, { he = false, reply = '', letBook = false, c
     const next = pro === 'committee'
       ? ['I am reporting it to the building committee and will tell you when they come.', 'הנושא עובר לטיפול ועד הבית, ואעדכן מתי יגיעו.']
       : [`I am arranging a ${proName[0]} and will send you the time.`, `אני בתיאום עם ${proName[1]}, ואשלח לך שעה.`];
+    if (plan.change) {
+      const danger = plan.change === 'danger';
+      const isNew = (old) => (x) => danger || !old.some((o) => o[0] === x[0]);
+      const steps = plan.now.filter(isNew(plan.before.now));
+      const ask = plan.ask.filter(isNew(plan.before.ask)).slice(0, 3);
+      return [
+        (danger ? T.changed : T.thanks)[i],
+        steps.length && `${(danger ? T.instead : T.check)[i]}\n${list(steps, i)}`,
+        ask.length && `${(danger ? T.tell : T.also)[i]}\n${list(ask, i, '•')}`,
+        !['gas', 'fire'].includes(issue.id) && next[i],
+        letBook && booking(plan, proName, cap, i),
+      ].filter(Boolean).join('\n\n');
+    }
     const keep = plan.now.length ? [['Until then, please keep to the steps I sent.', 'עד אז, נא להמשיך לפי ההנחיות ששלחתי.'][i]] : [];
     return [T.thanks[i], next[i], ...keep].join('\n');
   }
@@ -127,21 +201,16 @@ export function tenantMessage(plan, { he = false, reply = '', letBook = false, c
   if (payer === 'tenant-likely' && !ask.some((q) => /how did it happen/i.test(q[0]))) ask.push(T.how);
   if (pro && pro !== 'committee' && issue.id !== 'gas') ask.push(T.hours);
   parts.push(`${T.ask[i]}\n${list(ask, i, '•')}`);
-  if (letBook && cap && pro !== 'committee') {
-    const wait = urgency === 'now' ? ['30 minutes', '30 דקות'] : ['3 hours', '3 שעות'];
-    parts.push([
-      `If I don't answer within ${wait[0]}, you can book a ${proName[0]} yourself, up to ${money(cap)}. Send me the price before the work starts, and keep the receipt.`,
-      `אם אין ממני תשובה תוך ${wait[1]}, אפשר להזמין ${proName[1]} באופן עצמאי, עד ${money(cap)}. נא לשלוח לי את המחיר לפני תחילת העבודה, ולשמור קבלה.`,
-    ][i]);
-  }
-  return parts.join('\n\n');
+  if (letBook) parts.push(booking(plan, proName, cap, i));
+  return parts.filter(Boolean).join('\n\n');
 }
 
 /** The message to the professional: enough to bring the right part and to agree on a price before the visit. */
-export function proMessage(plan, text, { he = false, reply = '' } = {}) {
+export function proMessage(plan, text, { he = false, reply = '', cap = null } = {}) {
   const i = he ? 1 : 0;
   const { issue, pro, price } = plan;
-  if (plan.payer === 'tenant' || !pro) return null;
+  if (plan.payer === 'tenant' || !pro || pro === 'fire') return null;
+  const limit = cap ?? price?.[1];
   const name = issue.name[i];
   const quote = text.trim().replace(/\s+/g, ' ').slice(0, 300);
   const details = reply.trim().replace(/\s+/g, ' ');
@@ -160,7 +229,8 @@ export function proMessage(plan, text, { he = false, reply = '' } = {}) {
     plan.repeat && [`This has happened before. Please find the cause, and give me the price of a lasting repair as well as a quick one.`, 'זה כבר קרה בעבר. נא לאתר את הסיבה, ולתת מחיר גם לפתרון קבוע ולא רק לתיקון מהיר.'][i],
     issue.bring && [`Please bring: ${issue.bring[0]}.`, `נא להביא: ${issue.bring[1]}.`][i],
     ['Before you come, please tell me: the price of the visit, the likely total, and the earliest time.', 'לפני ההגעה, נא לכתוב לי: מחיר הביקור, המחיר הכולל המשוער, והשעה הקרובה ביותר.'][i]
-      + (price ? [` Please don't go above ${money(price[1])} without my OK.`, ` נא לא לעבור ${money(price[1])} בלי אישור שלי.`][i] : ''),
+      + (limit > 0 ? [` Please don't go above ${money(limit)} without my OK.`, ` נא לא לעבור ${money(limit)} בלי אישור שלי.`][i]
+        : limit === 0 ? [' Please don\'t come or start paid work before I approve the price.', ' נא לא להגיע ולא להתחיל עבודה בתשלום לפני שאאשר את המחיר.'][i] : ''),
   ].filter(Boolean).join('\n\n');
 }
 

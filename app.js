@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const URGENCY = { now: 'Act now', today: 'Handle it today', week: 'This week is fine', later: 'No rush' };
 const PAYER = { landlord: 'You', tenant: 'The tenant', committee: 'The building', upstairs: 'Usually the owner upstairs', depends: 'Depends on the cause', 'tenant-likely': 'Probably the tenant', none: 'Nobody, it is not a repair' };
 
-const state = { text: '', reply: '', issueId: null, repeat: null, offHours: null, he: false, book: null, cap: null, standHe: false };
+const state = { text: '', reply: '', issueId: null, seenReply: '', repeat: null, offHours: null, he: false, book: null, cap: null, standHe: false };
 
 // ---- output fields: the landlord can edit a message; it is only replaced when the plan really changes ----
 function put(id, text, he) {
@@ -54,17 +54,23 @@ function render() {
   $('repeat').checked = plan.repeat;
   $('off').checked = plan.offHours;
 
-  const canBook = Boolean(price) && !idle && pro !== 'committee' && !state.reply.trim();
+  const canBook = Boolean(price) && !idle && pro !== 'committee' && (!state.reply.trim() || Boolean(plan.change));
   const book = state.book ?? (urgency === 'now' && payer === 'landlord');
   const cap = state.cap ?? price?.[1] ?? null;
   $('allow').hidden = !canBook;
   $('book').checked = book;
   if (document.activeElement !== $('cap')) $('cap').value = cap ?? '';
 
+  $('changed').hidden = !plan.change;
+  $('changed').dataset.u = urgency;
+  $('changedTitle').textContent = `The plan changed. ${URGENCY[urgency]}: ${issue.name[0]}.`;
+  $('changedFirst').textContent = plan.first;
+  $('tenantTitle').textContent = plan.change ? 'Send the tenant the new steps' : state.reply.trim() ? 'Send this answer to the tenant' : 'Send this to the tenant';
+
   put('tenant', tenantMessage(plan, { he: state.he, reply: state.reply, letBook: canBook && book, cap }), state.he);
   const also = alsoMessage(plan, { he: state.he });
   $('s-also').hidden = !also; if (also) put('also', also, state.he);
-  const job = proMessage(plan, state.text, { he: state.he, reply: state.reply });
+  const job = proMessage(plan, state.text, { he: state.he, reply: state.reply, cap: state.cap });
   $('s-pro').hidden = !job; $('s-reply').hidden = !job;
   if (job) { $('proTitle').textContent = `Send this to the ${$('pro').textContent}`; put('proMsg', job, state.he); }
   $('s-quote').hidden = !job || !price;
@@ -83,7 +89,7 @@ function renderQuote(price) {
 }
 
 function start(text) {
-  Object.assign(state, { text: text.trim(), reply: '', issueId: null, repeat: null, offHours: null, book: null, cap: null, he: isHebrew(text) });
+  Object.assign(state, { text: text.trim(), reply: '', issueId: null, seenReply: '', repeat: null, offHours: null, book: null, cap: null, he: isHebrew(text) });
   $('reply').value = ''; $('quote').value = '';
   $('err').hidden = Boolean(state.text);
   if (!state.text) { $('msg').focus(); return; }
@@ -104,12 +110,13 @@ $('form').addEventListener('submit', (e) => { e.preventDefault(); start($('msg')
 $('form').noValidate = true;
 $('msg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); start($('msg').value); } });
 $('examples').addEventListener('click', (e) => { if (e.target.matches('button')) { $('msg').value = e.target.textContent; start(e.target.textContent); } });
-function pick(id) { Object.assign(state, { issueId: id, book: null, cap: null }); render(); }
+function pick(id) { Object.assign(state, { issueId: id, seenReply: state.reply, book: null, cap: null }); render(); }
 $('pick').addEventListener('change', (e) => pick(e.target.value));
 $('repeat').addEventListener('change', (e) => { state.repeat = e.target.checked; render(); });
 $('off').addEventListener('change', (e) => { state.offHours = e.target.checked; state.cap = null; render(); });
 $('book').addEventListener('change', (e) => { state.book = e.target.checked; render(); });
-$('cap').addEventListener('input', (e) => { state.cap = Math.max(0, Number(e.target.value)) || null; render(); });
+$('cap').addEventListener('input', (e) => { state.cap = Math.max(0, Number(e.target.value) || 0); state.book = true; render(); });
+$('toSteps').addEventListener('click', () => { $('s-tenant').scrollIntoView({ block: 'start' }); $('tenant').focus({ preventScroll: true }); });
 $('reply').addEventListener('input', (e) => { state.reply = e.target.value; render(); });
 $('quote').addEventListener('input', render);
 document.querySelector('.langbar').addEventListener('click', (e) => { if (e.target.dataset.lang) { state.he = e.target.dataset.lang === 'he'; render(); } });
@@ -124,7 +131,7 @@ const STANDING = (cap) => [
 • Sparks or a burning smell: turn off the main switch, then call me. Fire: call 102.
 • No power: check if the neighbours have power. If they don't, call the electric company, 103.
 
-If water won't stop, there is no power, or the front door doesn't lock, and I don't answer for 30 minutes: book a professional yourself, up to ${money(cap)}. Send me the price before the work starts, and keep the receipt.
+${cap > 0 ? `If water won't stop, there is no power, or the front door doesn't lock, and I don't answer for 30 minutes: book a professional yourself, up to ${money(cap)}. Send me the price before the work starts, and keep the receipt.` : 'Please don\'t book or pay anyone without my OK. If I don\'t answer, keep calling me.'}
 
 For everything else, write me in one message: what broke, where, since when, a photo, and when someone can come in.`,
 `היי, למקרה שמשהו מתקלקל ואין ממני תשובה מיד:
@@ -134,11 +141,11 @@ For everything else, write me in one message: what broke, where, since when, a p
 • ניצוצות או ריח שרוף: להוריד את המפסק הראשי ואז להתקשר אליי. אם יש אש: 102.
 • אין חשמל: לבדוק אם יש חשמל אצל השכנים. אם אין, להתקשר לחברת החשמל 103.
 
-אם המים לא נעצרים, אין חשמל או שדלת הכניסה לא ננעלת, ואין ממני תשובה תוך 30 דקות: אפשר להזמין בעל מקצוע באופן עצמאי, עד ${money(cap)}. נא לשלוח לי את המחיר לפני תחילת העבודה ולשמור קבלה.
+${cap > 0 ? `אם המים לא נעצרים, אין חשמל או שדלת הכניסה לא ננעלת, ואין ממני תשובה תוך 30 דקות: אפשר להזמין בעל מקצוע באופן עצמאי, עד ${money(cap)}. נא לשלוח לי את המחיר לפני תחילת העבודה ולשמור קבלה.` : 'נא לא להזמין ולא לשלם לאף אחד בלי אישור שלי. אם אין ממני תשובה, להמשיך להתקשר.'}
 
 בכל מקרה אחר, נא לכתוב בהודעה אחת: מה התקלקל, איפה, ממתי, תמונה, ומתי אפשר להגיע.`];
 function renderStanding() {
-  put('stand', STANDING(Number($('standCap').value) || 600)[state.standHe ? 1 : 0], state.standHe);
+  put('stand', STANDING(Math.max(0, Number($('standCap').value) || 0))[state.standHe ? 1 : 0], state.standHe);
   document.querySelectorAll('.before [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.lang === 'he') === state.standHe)));
 }
 $('before').addEventListener('toggle', renderStanding);

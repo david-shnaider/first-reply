@@ -65,7 +65,7 @@
       </div>
 
       <article class="step" id="s-tenant">
-        <h3>Send this to the tenant</h3>
+        <h3 id="tenantTitle">Send this to the tenant</h3>
         <textarea class="out" id="tenant" aria-label="Message to the tenant"></textarea>
         <div class="allow" id="allow">
           <label><input type="checkbox" id="book"> If I don't answer, the tenant can book someone, up to</label>
@@ -84,6 +84,7 @@
         <h3>Tenant answered? Paste it here</h3>
         <textarea id="reply" rows="2" dir="auto" maxlength="1500" aria-label="The tenant's answer" placeholder="For example: Under the kitchen sink, a few drops a minute. I'm home after 17:00"></textarea>
         <p class="small">It goes into the next message, and the plan updates if it changes anything.</p>
+        <div class="changed" id="changed" role="status" hidden><p><strong id="changedTitle"></strong> <span id="changedFirst"></span></p><button type="button" class="second" id="toSteps">See the new steps for the tenant</button></div>
       </article>
 
       <article class="step" id="s-pro">

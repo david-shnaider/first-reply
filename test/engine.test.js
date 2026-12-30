@@ -55,6 +55,14 @@ const NEW = [
   ['The kitchen sink is full of water and it is not going down', 'drain', 'depends', 'week'],
   ['The front door handle came off and I cannot open it from inside', 'lock', 'landlord', 'now'],
   ['The dishwasher leaves water at the bottom', 'washer', 'landlord', 'week'],
+  ["The toilet is flooding the bathroom and won't stop.", 'flood', 'landlord', 'now'],
+  ["The tenant says he broke a tap and water won't stop.", 'flood', 'tenant-likely', 'now'],
+  ['The toilet is flooding the bathroom and won’t stop', 'flood', 'landlord', 'now'],
+  ['The washing machine flooded the kitchen', 'flood', 'landlord', 'now'],
+  ["The toilet won't stop running", 'toilet', 'landlord', 'week'],
+  ["The kitchen tap won't stop dripping", 'tap', 'landlord', 'week'],
+  ['הגלאי עשן מצפצף כל דקה', 'detector', 'landlord', 'today'],
+  ['The oven is on fire', 'fire', 'depends', 'now'],
   ['My upstairs neighbor flooded us again', 'ceiling', 'upstairs', 'now'],
   ['התריס בסלון נפל לרחוב', 'falling', 'depends', 'now'],
   ['There is a weird buzzing from the wall behind the bed', 'electric_danger', 'landlord', 'now'],
@@ -118,4 +126,53 @@ test('quote check', () => {
   assert.equal(checkQuote(500, [300, 700]).level, 'ok');
   assert.equal(checkQuote(800, [300, 700]).level, 'high');
   assert.equal(checkQuote(500, null), null);
+});
+
+test('a new danger in the answer replaces the plan and the steps', () => {
+  const first = 'The AC stopped cooling.', reply = 'Now I smell burning plastic and the outlet is smoking.';
+  for (const opts of [{}, { issueId: 'ac' }]) { // read by the tool, or chosen by hand before the answer came
+    const p = decide(first, { reply, ...opts });
+    assert.deepEqual([p.issue.id, p.urgency, p.change], ['electric_danger', 'now', 'danger']);
+    const en = tenantMessage(p, { reply });
+    assert.match(en, /Stop the earlier steps/);
+    assert.match(en, /Turn off the main switch/);
+    assert.doesNotMatch(en, /keep to the steps I sent/);
+    assert.match(tenantMessage(p, { reply, he: true }), /להוריד את המפסק הראשי/);
+  }
+  const flood = decide('The kitchen tap is dripping', { reply: 'It broke off and water is everywhere' });
+  assert.deepEqual([flood.issue.id, flood.urgency, flood.change], ['flood', 'now', 'danger']);
+  const gas = decide('The oven does not work', { reply: 'There is a strong smell of gas' });
+  assert.match(tenantMessage(gas, { reply: 'x' }), /Leave the apartment/);
+});
+
+test('a leak that gets worse raises the urgency and gives steps', () => {
+  const p = decide('The boiler is dripping', { reply: 'Now the water is pouring down and I cannot stop it' });
+  assert.deepEqual([p.issue.id, p.urgency, p.change], ['boiler_leak', 'now', 'danger']);
+  assert.match(tenantMessage(p, { reply: 'x' }), /Close the main water tap/);
+});
+
+test('a denied danger, or no news, does not change the plan', () => {
+  for (const reply of ['No smell of gas, no sparks, no smoke', "I don't smell burning. Home after 17:00", 'It is the bedroom one, since Monday']) {
+    const p = decide('The AC stopped cooling.', { reply });
+    assert.deepEqual([p.issue.id, p.change], ['ac', null], reply);
+    assert.match(tenantMessage(p, { reply }), /keep to the steps I sent/);
+  }
+});
+
+test('the landlord can still overrule a danger they have seen', () => {
+  const reply = 'I smell burning';
+  const p = decide('The AC stopped cooling.', { reply, issueId: 'ac', seenReply: reply });
+  assert.equal(p.issue.id, 'ac');
+  assert.match(p.notes.join(' '), /danger/);
+});
+
+test('a spending limit of zero forbids spending', () => {
+  const p = decide('Water is leaking in the bathroom');
+  for (const he of [false, true]) {
+    const zero = tenantMessage(p, { he, letBook: true, cap: 0 });
+    assert.doesNotMatch(zero, /₪|you can book|אפשר להזמין/);
+    assert.match(zero, he ? /בלי אישור שלי/ : /without my OK/);
+    assert.doesNotMatch(proMessage(p, 'x', { he, cap: 0 }), /₪/);
+  }
+  assert.match(tenantMessage(p, { letBook: true, cap: 250 }), /₪250/);
 });

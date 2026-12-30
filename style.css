@@ -114,6 +114,10 @@ h3::before { content: counter(s); flex: none; width: 28px; height: 28px; border-
 .quote p { margin: 0; flex: 1 1 240px; font-weight: 500; }
 .quote p[data-l=ok] { color: #23573f; } .quote p[data-l=high] { color: #7d4b00; } .quote p[data-l=very] { color: #a32a12; }
 #quoteReply { margin-top: 14px; }
+.changed { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: #e4eedf; }
+.changed[data-u=now] { background: #fde2d6; }
+.changed[data-u=now] strong { color: #9c2c14; }
+.changed p { margin: 0 0 12px; }
 .again { justify-self: start; text-decoration: underline; text-underline-offset: 4px; padding: 8px 0; }
 
 .before { position: relative; margin-top: 32px; scroll-margin-top: 80px; }
