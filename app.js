@@ -29,7 +29,8 @@ for (const row of document.querySelectorAll('[data-for]')) {
   row.append(send, copy);
 }
 document.querySelectorAll('.out').forEach((el) => el.addEventListener('input', () => grow(el)));
-addEventListener('resize', () => document.querySelectorAll('.out').forEach(grow));
+addEventListener('resize', () => document.querySelectorAll('.out, .planned #msg').forEach(grow));
+$('msg').addEventListener('input', (e) => { if (document.body.classList.contains('planned')) grow(e.target); });
 
 function render() {
   const plan = decide(state.text, state);
@@ -93,7 +94,7 @@ function start(text) {
   $('reply').value = ''; $('quote').value = '';
   $('err').hidden = Boolean(state.text);
   if (!state.text) { $('msg').focus(); return; }
-  $('result').hidden = false; document.body.classList.add('planned');
+  $('result').hidden = false; document.body.classList.add('planned'); $('go').textContent = 'Read again'; $('msg').rows = 1; grow($('msg'));
   render();
   $('urgency').focus({ preventScroll: true });
   $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
@@ -120,7 +121,7 @@ $('toSteps').addEventListener('click', () => { $('s-tenant').scrollIntoView({ bl
 $('reply').addEventListener('input', (e) => { state.reply = e.target.value; render(); });
 $('quote').addEventListener('input', render);
 document.querySelector('.langbar').addEventListener('click', (e) => { if (e.target.dataset.lang) { state.he = e.target.dataset.lang === 'he'; render(); } });
-$('again').addEventListener('click', () => { $('result').hidden = true; document.body.classList.remove('planned'); $('msg').value = ''; scrollTo(0, 0); $('msg').focus(); });
+$('again').addEventListener('click', () => { $('result').hidden = true; document.body.classList.remove('planned'); $('go').textContent = 'What should I do?'; $('msg').rows = 3; $('msg').style.height = ''; $('msg').value = ''; scrollTo(0, 0); $('msg').focus(); });
 
 // ---- the message to send once, before anything breaks ----
 const STANDING = (cap) => [

@@ -60,6 +60,8 @@ function floor(y, mine, i) {
   return s;
 }
 
+const plant = (x, y) => `<path d="M${x} ${y - 10}c-9-4-9-14-6-18 5 3 7 9 6 18zM${x} ${y - 10}c9-4 10-13 8-17-6 2-9 8-8 17z" fill="#3c7060"/><path d="M${x - 6} ${y - 11}h12l-2 11h-8z" fill="#c8604a"/>`;
+
 /** `i` keeps gradient ids unique when the drawing is on the page twice. */
 export function building(i) {
   const g = (id, a, b) => `<linearGradient id="${id}${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -76,8 +78,9 @@ ${tank(120)}${tank(270)}
 <path d="M526 596c-26-44-24-164 0-224 24 60 26 180 0 224z" fill="#3c7060"/><path d="M526 596c-4-44-4-164 0-224 24 60 26 180 0 224z" fill="#2a5648"/>
 <path d="M50 112h420v476H50z" fill="url(#front${i})"/>
 ${floor(126, false, i)}${floor(276, true, i)}${floor(426, false, i)}${stairs}
+${plant(28, 404)}${plant(48, 254)}
 <path d="M396 562v-54a18 18 0 0 1 36 0v54z" fill="#2f5d4f"/><circle cx="424" cy="536" r="2.5" fill="#f3e8d3"/>
-<g class="dim">${r(18, 112, 452, 476, '#14382f')}</g>
+<path class="dim" fill="#f3ead9" fill-rule="evenodd"/>
 ${Object.entries(ZONES).map(([k, [x, y, w, h]]) => `<rect class="zone" data-zone="${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`).join('')}
 </svg>`;
 }
@@ -85,6 +88,7 @@ ${Object.entries(ZONES).map(([k, [x, y, w, h]]) => `<rect class="zone" data-zone
 export function light(root, zone) {
   root.querySelectorAll('.zone').forEach((z) => z.classList.toggle('on', z.dataset.zone === zone));
   const [x, y, w, h] = ZONES[zone];
+  root.querySelector('.dim').setAttribute('d', `M0 30h560v570H0z M${x} ${y}h${w}v${h}h${-w}z`);
   root.style.setProperty('--zx', `${((x + w / 2) / 560) * 100}%`);
   root.style.setProperty('--zy', `${((y + h + 7) / 620) * 100}%`);
   root.style.setProperty('--mid', `${-(y + h / 2)}px`);

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top glass"><a href="./" class="brand">First Reply</a><a href="#before" class="toplink">When you can't answer</a></header>
+<header class="top glass"><a href="./" class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14 16 5l10 9v9a3 3 0 0 1-3 3H12l-6 4z" fill="currentColor"/><path d="M12 17h8M12 21h5" stroke="#ffdcae" stroke-width="2.4" stroke-linecap="round"/></svg>First Reply</a><a href="#before" class="toplink">When you can't answer</a></header>
 
 <main>
   <section class="stage" aria-labelledby="h1">
@@ -21,7 +21,7 @@
       <textarea id="msg" rows="3" dir="auto" maxlength="1500" placeholder="For example: Water is leaking in the bathroom" required></textarea>
       <p id="err" class="err" role="alert" hidden>Paste or type the tenant's message first.</p>
       <div class="row">
-        <button class="primary" type="submit">What should I do?</button>
+        <button class="primary" type="submit" id="go">What should I do?</button>
         <span class="hint">English or Hebrew</span>
       </div>
     </form>
@@ -40,6 +40,7 @@
     <div class="verdict glass" id="verdict">
       <p class="read"><label for="pick">I read this as</label> <select id="pick"></select></p>
       <p id="alts" class="alts" hidden></p>
+      <div class="level" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <h2 id="urgency" tabindex="-1"></h2>
       <p id="first" class="lead"></p>
       <dl class="facts">
